@@ -11,16 +11,21 @@ on:
 jobs:
   raku:
     strategy:
+      fail-fast: false
       matrix:
         os:
           - windows-latest
         raku-version:
           - 'latest'
+        implementation:
+          - rakudo
+          - rakupp
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
-      - uses: Raku/setup-raku@v1
+      - uses: dontlaugh/setup-raku@new-implementations
         with:
           raku-version: ${{ matrix.raku-version }}
+          implementation: ${{ matrix.implementation }}
       - name: Run Special Tests
         run: raku run-tests -i

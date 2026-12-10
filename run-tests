@@ -67,6 +67,15 @@ say "Testing {
     " including author tests" if $author
 }";
 
+# Rakudo, Raku++ and Mutsu each come with their own installer, and
+# --ll-exception is a Rakudo option
+my $compiler := $*RAKU.compiler.name;
+my @install  := $compiler eq 'Raku++' ?? <rakupp install --no-test .>
+             !! $compiler eq 'mutsu'  ?? <mzef install . --verbose --/test>
+             !!                          <zef install . --verbose --/test>;
+my @raku = "raku", "-I.";
+@raku.push("--ll-exception") if $compiler eq 'rakudo';
+
 my @failed;
 my $done   = 0;
 
@@ -106,7 +115,7 @@ sub process($proc, $filename) {
 }
 
 sub install() {
-    my $proc := run 'zef', "install", ".", "--verbose", "--/test", :out,:err,:merge;
+    my $proc := run |@install, :out,:err,:merge;
     process($proc, "*installation*");
 }
 
@@ -115,7 +124,7 @@ sub test-dir($dir) {
     if $io.e && $io.d {
         for $io.dir(:test(*.ends-with: '.t' | '.rakutest')).map(*.Str).sort {
             say "=== $_";
-            my $proc := run "raku", "--ll-exception", "-I.", $_, :out,:err,:merge;
+            my $proc := run |@raku, $_, :out,:err,:merge;
             process($proc, $_);
             $done++;
         }
